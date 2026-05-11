@@ -4,9 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Anthropic Interview Prep</title>
+    <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div class="app">
+      <header class="app-header">
+        <h1>Anthropic Interview Prep</h1>
+        <div class="row" id="nav-actions"></div>
+      </header>
+      <div id="error-banner" class="error hidden"></div>
+      <main id="view"></main>
+      <footer class="muted small" style="margin-top: 32px; text-align: center;">
+        All data lives in your browser's local storage. Clear it any time.
+      </footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>
