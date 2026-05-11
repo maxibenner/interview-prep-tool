@@ -1,5 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk'
-
 const ANTHROPIC_INTERVIEW_CONTEXT = `
 You are simulating an Anthropic interview panel. Anthropic's interviews tend to probe:
 - Mission alignment: why Anthropic, views on AI safety, what "beneficial AI" means to the candidate.
@@ -12,8 +10,27 @@ You are simulating an Anthropic interview panel. Anthropic's interviews tend to 
 Questions should be SPECIFIC to the candidate's CV and the role's JD, not generic. Reference concrete projects, technologies, or responsibilities by name where possible. Mix at least one mission/safety question, several technical questions tied to the CV and JD, one collaboration question, and one practical case-study question.
 `.trim()
 
-function makeClient(apiKey) {
-  return new Anthropic({ apiKey, dangerouslyAllowBrowser: true })
+const API_URL = 'https://api.anthropic.com/v1/messages'
+const API_VERSION = '2023-06-01'
+
+async function callAnthropic({ apiKey, model, max_tokens, system, messages }) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': API_VERSION,
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
+    body: JSON.stringify({ model, max_tokens, system, messages }),
+  })
+  if (!res.ok) {
+    const body = await res.text()
+    let msg = `API error ${res.status}`
+    try { msg = JSON.parse(body).error?.message || msg } catch {}
+    throw new Error(msg)
+  }
+  return res.json()
 }
 
 function imageBlocks(images = []) {
@@ -54,7 +71,6 @@ function textOf(message) {
 }
 
 export async function generateQuestions({ apiKey, model, jd, cv, count = 10 }) {
-  const client = makeClient(apiKey)
   const sys = `${ANTHROPIC_INTERVIEW_CONTEXT}
 
 You will be given a job description and a candidate CV. Produce exactly ${count} interview questions tailored to both. Output ONLY valid JSON, no prose, in this exact shape:
@@ -83,10 +99,8 @@ ${cv}
 
 Generate the ${count} questions now as JSON.`
 
-  const res = await client.messages.create({
-    model,
-    max_tokens: 4000,
-    system: sys,
+  const res = await callAnthropic({
+    apiKey, model, max_tokens: 4000, system: sys,
     messages: [{ role: 'user', content: user }],
   })
   const parsed = extractJson(textOf(res))
@@ -103,7 +117,6 @@ Generate the ${count} questions now as JSON.`
 export async function gradeAnswer({
   apiKey, model, jd, cv, question, answerText, answerImages = [], priorTurns = [],
 }) {
-  const client = makeClient(apiKey)
   const sys = `${ANTHROPIC_INTERVIEW_CONTEXT}
 
 You are grading a single answer in a mock interview. Be a fair but rigorous Anthropic-style interviewer. Score from 0-10. A 7+ means convincing; below 7 means you should ask one targeted follow-up to give the candidate a chance to clarify or go deeper.
@@ -132,10 +145,8 @@ Rules:
   userParts.push(...imageBlocks(answerImages))
   userParts.push({ type: 'text', text: `\nGrade this answer now as JSON.` })
 
-  const res = await client.messages.create({
-    model,
-    max_tokens: 1500,
-    system: sys,
+  const res = await callAnthropic({
+    apiKey, model, max_tokens: 1500, system: sys,
     messages: [{ role: 'user', content: userParts }],
   })
   const parsed = extractJson(textOf(res))
@@ -148,7 +159,6 @@ Rules:
 }
 
 export async function finalEvaluation({ apiKey, model, jd, cv, run }) {
-  const client = makeClient(apiKey)
   const sys = `${ANTHROPIC_INTERVIEW_CONTEXT}
 
 You will be given the full transcript of a mock Anthropic interview. Produce a holistic evaluation. Output ONLY valid JSON, no prose, in this exact shape:
@@ -173,10 +183,8 @@ Be honest, specific, and actionable. Reference particular questions and answers.
 
   const user = `JOB DESCRIPTION:\n"""${jd}"""\n\nCANDIDATE CV:\n"""${cv}"""\n\nFULL TRANSCRIPT:\n"""\n${transcript}\n"""\n\nProduce the final evaluation as JSON now.`
 
-  const res = await client.messages.create({
-    model,
-    max_tokens: 3000,
-    system: sys,
+  const res = await callAnthropic({
+    apiKey, model, max_tokens: 3000, system: sys,
     messages: [{ role: 'user', content: user }],
   })
   return extractJson(textOf(res))

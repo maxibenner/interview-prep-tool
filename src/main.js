@@ -1,4 +1,3 @@
-import './styles.css'
 import { storage } from './lib/storage.js'
 import { generateQuestions } from './lib/api.js'
 import { el, mount } from './lib/dom.js'
