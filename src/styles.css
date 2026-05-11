@@ -211,3 +211,38 @@ pre.summary {
   margin-right: 6px;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+.hidden { display: none !important; }
+
+.voice-row { margin-top: 8px; }
+
+.mic-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mic-button.recording {
+  background: var(--bad);
+  color: white;
+  border-color: var(--bad);
+}
+
+.mic-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: white;
+  display: inline-block;
+  animation: pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.75); }
+}
+
+.small-btn {
+  padding: 6px 10px;
+  font-size: 13px;
+}
