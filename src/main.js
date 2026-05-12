@@ -25,6 +25,7 @@ function initialView() {
 function setRun(run) {
   state.run = run
   if (run) storage.setRun(run)
+  render()
 }
 
 function setView(view) {
